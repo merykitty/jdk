@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2026, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2027, Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2024, Alibaba Group Holding Limited. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
@@ -4483,14 +4483,6 @@ const Type* LoadStoreConditionalNode::Value(PhaseGVN* phase) const {
     return Type::TOP;
   }
   return LoadStoreNode::Value(phase);
-}
-
-//=============================================================================
-//-------------------------------adr_type--------------------------------------
-const TypePtr* ClearArrayNode::out_adr_type_impl() const {
-  Node *adr = in(3);
-  if (adr == nullptr)  return nullptr; // node is dead
-  return MemNode::calculate_adr_type(adr->bottom_type());
 }
 
 //------------------------------match_edge-------------------------------------

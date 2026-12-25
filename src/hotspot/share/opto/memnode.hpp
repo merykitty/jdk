@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2026, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2027, Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2024, Alibaba Group Holding Limited. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
@@ -1171,18 +1171,26 @@ public:
 //------------------------------ClearArray-------------------------------------
 class ClearArrayNode: public Node {
 private:
+  // Need to record upon construction because Matcher::find_shared_post_visit will restructure the
+  // node, making it impossible to find the pointer input
+  const TypePtr* _adr_type;
   // True if cnt is larger than InitArrayShortSize
   bool _is_large;
   // True if the fill value is a non-constant or non-zero 64-bit value. Such a
   // value must be copied as a complete word and cannot use byte-wise zeroing.
   bool _requires_word_fill;
-  static Node* make_address(Node* dest, Node* offset, bool raw_base, PhaseGVN* phase);
-public:
-  ClearArrayNode( Node *ctrl, Node *arymem, Node *word_cnt, Node *base, Node* val, bool is_large)
-    : Node(ctrl, arymem, word_cnt, base, val), _is_large(is_large),
+
+  ClearArrayNode(Node* ctrl, Node* arymem, Node* word_cnt, Node* base, Node* val, bool is_large)
+    : Node(ctrl, arymem, word_cnt, base, val),
+      _adr_type(MemNode::calculate_adr_type(base->bottom_type())),
+      _is_large(is_large),
       _requires_word_fill(val->bottom_type()->is_long() && (!val->bottom_type()->as_long()->is_con() || val->bottom_type()->as_long()->get_con() != 0)) {
     init_class_id(Class_ClearArray);
   }
+
+  static Node* make_address(Node* dest, Node* offset, bool raw_base, PhaseGVN* phase);
+
+public:
   virtual int         Opcode() const;
   virtual const Type *bottom_type() const { return Type::MEMORY; }
   // ClearArray modifies array elements, and so affects only the
@@ -1229,7 +1237,7 @@ public:
 
 private:
   virtual bool depends_only_on_test_impl() const { return false; }
-  const TypePtr* out_adr_type_impl() const final;
+  const TypePtr* out_adr_type_impl() const final { return _adr_type; }
 };
 
 //------------------------------MemBar-----------------------------------------
